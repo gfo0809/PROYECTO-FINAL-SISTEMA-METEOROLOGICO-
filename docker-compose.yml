@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sistema_meteorologico_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - weather_network
+    depends_on:
+      - db
+
+  nginx:
+    image: nginx:alpine
+    container_name: sistema_meteorologico_nginx
+    restart: unless-stopped
+    ports:
+      - "8088:80"  # ¡CORREGIDO! Aplicación Laravel accesible en 8088
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - weather_network
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.0
+    container_name: sistema_meteorologico_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: weather_db
+      MYSQL_ROOT_PASSWORD: root_password_123
+      MYSQL_PASSWORD: laravel_pass_123
+      MYSQL_USER: laravel_user
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/my.cnf
+    ports:
+      - "3307:3306"
+    networks:
+      - weather_network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: sistema_meteorologico_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root_password_123
+    ports:
+      - "8089:80"  # ¡CORREGIDO! PhpMyAdmin accesible en 8089
+    networks:
+      - weather_network
+    depends_on:
+      - db
+
+networks:
+  weather_network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
